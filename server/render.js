@@ -45,14 +45,19 @@ export function humaniseHandle(handle) {
 /**
  * Replace Slack markup with readable text.
  * Unknown user ids fall back to a neutral "@someone" rather than leaking a raw id.
+ *
+ * `me` renders the user's own mention as "@you". The classifier needs that: with
+ * every mention turned into a name it still could not tell which name was the
+ * person it was triaging for.
  */
-export function renderSlackText(text) {
+export function renderSlackText(text, { me } = {}) {
   if (!text) return text ?? '';
   const { users, channels } = directory();
 
   return String(text)
     // <@U123|label> and <@U123>
     .replace(/<@([UW][A-Z0-9]+)(?:\|([^>]*))?>/g, (_, id, label) => {
+      if (me && id === me) return '@you';
       if (label) return `@${label}`;
       const name = users.get(id);
       return name ? `@${name}` : '@someone';

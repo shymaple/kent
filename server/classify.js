@@ -173,10 +173,15 @@ export function validateVerdict(raw) {
 /**
  * Classify a batch of candidates.
  *
- * @param candidates [{ id, channel, from, sentAt, text, threadContext? }]
+ * `text` must already be readable, with the user's own mention as "@you"
+ * (renderSlackText with `me`). `addressed` says how the message reached them;
+ * see `addressedAs` in prefilter.js. Nothing about the sender's rank is sent.
+ *
+ * @param candidates [{ id, channel, from, sentAt, text, addressed, earlier?, threadContext? }]
+ * @param opts       { model, timezone, userName? }
  * @returns { verdicts: Map<id, verdict>, calls: number, raw: string }
  */
-export async function classifyBatch(candidates, { model, timezone } = {}) {
+export async function classifyBatch(candidates, { model, timezone, userName } = {}) {
   if (!candidates.length) return { verdicts: new Map(), calls: 0, raw: '' };
 
   const payload = candidates.map((c) => ({
@@ -184,15 +189,16 @@ export async function classifyBatch(candidates, { model, timezone } = {}) {
     channel: c.channel,
     from: c.from,
     sent_at: c.sentAt,
+    addressed: c.addressed ?? 'mentioned',
     text: c.text,
+    ...(c.earlier?.length ? { earlier: c.earlier } : {}),
     ...(c.threadContext ? { thread_context: c.threadContext } : {}),
-    ...(c.isBroadcast ? { broadcast_to_channel: true } : {}),
-    ...(c.fromPriorityPerson ? { from_priority_person: true } : {}),
   }));
 
   const prompt = [
     readPrompt(),
     '',
+    userName ? `The user is ${userName}. In message text they appear as "@you".` : 'In message text the user appears as "@you".',
     `User timezone: ${timezone || 'UTC'}.`,
     '',
     'Messages:',

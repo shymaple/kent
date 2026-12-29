@@ -143,6 +143,17 @@ test('sync inboxes only real candidates and calls the model once', async () => {
   assert.equal(dm.channel_name, '@Boss', 'DMs are labelled with the other person');
 });
 
+test('the model reads names and "@you", and is never told who is a priority person', async () => {
+  const mention = lastBatch.find((c) => c.addressed === 'mentioned');
+  assert.match(mention.text, /^@you please review the pricing deck/);
+  assert.doesNotMatch(mention.text, /<@/, 'no raw member ids');
+  assert.ok(lastBatch.some((c) => c.addressed === 'everyone'));
+  for (const c of lastBatch) {
+    assert.equal('fromPriorityPerson' in c, false);
+    assert.equal('isBroadcast' in c, false);
+  }
+});
+
 test('a second sync with nothing new makes zero model calls', async () => {
   const before = llmInvocations;
   const stats = await sync();
@@ -151,7 +162,32 @@ test('a second sync with nothing new makes zero model calls', async () => {
   assert.equal(llmInvocations, before, 'no LLM call when nothing is new');
 });
 
-test('priority people force High regardless of the model verdict', async () => {
+test('an unaddressed message from a priority person needs more than the usual confidence', async () => {
+  db.prepare('DELETE FROM seen_messages').run();
+  db.prepare('DELETE FROM inbox_items').run();
+  db.prepare('DELETE FROM pending_candidates').run();
+  db.prepare('UPDATE channels SET last_synced_ts = NULL').run();
+  db.prepare('UPDATE people SET is_priority = 0').run();
+  db.prepare("UPDATE people SET is_priority = 1 WHERE slack_user_id = 'U2'").run();
+
+  // 0.6 clears the normal 0.5 floor, so every addressed message is inboxed -
+  // but not the ones read only because the sender is on the list.
+  await runSync({
+    classifier: async (candidates) => ({
+      verdicts: new Map(
+        candidates.map((c) => [c.id, { id: c.id, isTask: true, title: 'Do it', priority: 'medium', confidence: 0.6 }])
+      ),
+      calls: 1,
+      raw: '[]',
+    }),
+  });
+
+  assert.ok(db.prepare("SELECT COUNT(*) n FROM inbox_items WHERE reason = 'mention'").get().n >= 1);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM inbox_items WHERE reason = 'priority_person'").get().n, 0);
+  db.prepare('UPDATE people SET is_priority = 0').run();
+});
+
+test("a priority person's medium ask is raised to High", async () => {
   db.prepare('DELETE FROM seen_messages').run();
   db.prepare('DELETE FROM inbox_items').run();
   db.prepare('UPDATE channels SET last_synced_ts = NULL').run();

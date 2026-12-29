@@ -1,99 +1,105 @@
 [
-  { "id": "t1", "channel": "#design", "from": "Alex", "sentAt": "2026-08-07T10:00:00+05:30",
-    "text": "<@me> can you review the onboarding copy before the Thursday sync?" },
+  {"id": "t1", "channel": "#design", "from": "Alex", "sentAt": "2026-08-07T10:00:00+05:30", "addressed": "mentioned", "text": "@you can you review the onboarding copy before the Thursday sync?"},
 
-  { "id": "n1", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T10:05:00+05:30",
-    "text": "<@me> what happened with the deploy yesterday?" },
+  {"id": "n1", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T10:05:00+05:30", "addressed": "mentioned", "text": "@you what happened with the deploy yesterday?"},
 
-  { "id": "n2", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T10:10:00+05:30",
-    "text": "<@me> any update on this?" },
+  {"id": "n2", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T10:10:00+05:30", "addressed": "mentioned", "text": "@you any update on this?"},
 
-  { "id": "n3", "channel": "#general", "from": "Dana", "sentAt": "2026-08-07T10:15:00+05:30",
-    "text": "<@me> nice work on the migration, that was a tricky one" },
+  {"id": "n3", "channel": "#general", "from": "Dana", "sentAt": "2026-08-07T10:15:00+05:30", "addressed": "mentioned", "text": "@you nice work on the migration, that was a tricky one"},
 
-  { "id": "n4", "channel": "#marketing", "from": "Jordan", "sentAt": "2026-08-07T10:20:00+05:30",
-    "text": "<@me> FYI the campaign numbers came in, sharing here for visibility" },
+  {"id": "n4", "channel": "#marketing", "from": "Jordan", "sentAt": "2026-08-07T10:20:00+05:30", "addressed": "mentioned", "text": "@you FYI the campaign numbers came in, sharing here for visibility"},
 
-  { "id": "n5", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T10:25:00+05:30",
-    "text": "<@me> do you know if Alex is on leave this week?" },
+  {"id": "n5", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T10:25:00+05:30", "addressed": "mentioned", "text": "@you do you know if Alex is on leave this week?"},
 
-  { "id": "n6", "channel": "#random", "from": "Dana", "sentAt": "2026-08-07T10:30:00+05:30",
-    "text": "<@me> what do you think about the new office layout?" },
+  {"id": "n6", "channel": "#random", "from": "Dana", "sentAt": "2026-08-07T10:30:00+05:30", "addressed": "mentioned", "text": "@you what do you think about the new office layout?"},
 
-  { "id": "n7", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T10:35:00+05:30",
-    "text": "<@me> ignore my last message, I already fixed it myself" },
+  {"id": "n7", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T10:35:00+05:30", "addressed": "mentioned", "text": "@you ignore my last message, I already fixed it myself"},
 
-  { "id": "n8", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T10:40:00+05:30",
-    "text": "<@me> tagging you so you have context, no action needed" },
+  {"id": "n8", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T10:40:00+05:30", "addressed": "mentioned", "text": "@you tagging you so you have context, no action needed"},
 
-  { "id": "n9", "channel": "#marketing", "from": "Taskbot", "sentAt": "2026-08-07T10:45:00+05:30",
-    "text": "Alex is currently working on the pricing page update." },
+  {"id": "n9", "channel": "#marketing", "from": "Taskbot", "sentAt": "2026-08-07T10:45:00+05:30", "addressed": "named", "text": "Alex is currently working on the pricing page update."},
 
-  { "id": "t2", "channel": "#eng", "from": "Dana", "sentAt": "2026-08-07T10:50:00+05:30",
-    "text": "<@me> prod checkout is throwing 500s, need this fixed today, blocking the release" },
+  {"id": "t2", "channel": "#eng", "from": "Dana", "sentAt": "2026-08-07T10:50:00+05:30", "addressed": "mentioned", "text": "@you prod checkout is throwing 500s, need this fixed today, blocking the release"},
 
-  { "id": "t3", "channel": "#design", "from": "Alex", "sentAt": "2026-08-07T10:55:00+05:30",
-    "text": "<@me> please create an Instagram post for the Q4 launch by 28 August" },
+  {"id": "t3", "channel": "#design", "from": "Alex", "sentAt": "2026-08-07T10:55:00+05:30", "addressed": "mentioned", "text": "@you please create an Instagram post for the Q4 launch by 28 August"},
 
-  { "id": "t4", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T11:00:00+05:30",
-    "text": "<@me> can you send the the quarterly report when you get a sec" },
+  {"id": "t4", "channel": "#eng", "from": "Robin", "sentAt": "2026-08-07T11:00:00+05:30", "addressed": "mentioned", "text": "@you can you send the the quarterly report when you get a sec"},
 
-  { "id": "n10", "channel": "#general", "from": "Jordan", "sentAt": "2026-08-07T11:05:00+05:30",
-    "text": "<!channel> reminder that the office is closed on Friday" },
+  {"id": "n10", "channel": "#general", "from": "Jordan", "sentAt": "2026-08-07T11:05:00+05:30", "addressed": "everyone", "text": "@channel reminder that the office is closed on Friday"},
 
-  { "id": "t5", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T11:10:00+05:30",
-    "text": "<@me> blocked on your review of the API spec, can you take a look by EOD?" },
+  {"id": "t5", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T11:10:00+05:30", "addressed": "mentioned", "text": "@you blocked on your review of the API spec, can you take a look by EOD?"},
 
-  { "id": "n11", "channel": "#team", "from": "Robin", "sentAt": "2026-08-07T11:15:00+05:30",
-    "text": "<@me> how are you?" },
+  {"id": "n11", "channel": "#team", "from": "Robin", "sentAt": "2026-08-07T11:15:00+05:30", "addressed": "mentioned", "text": "@you how are you?"},
 
-  { "id": "n12", "channel": "#team", "from": "Dana", "sentAt": "2026-08-07T11:20:00+05:30",
-    "text": "<@me> are you coming for lunch?" },
+  {"id": "n12", "channel": "#team", "from": "Dana", "sentAt": "2026-08-07T11:20:00+05:30", "addressed": "mentioned", "text": "@you are you coming for lunch?"},
 
-  { "id": "n13", "channel": "#team", "from": "Jordan", "sentAt": "2026-08-07T11:25:00+05:30",
-    "text": "<@me> good morning! how was the weekend?" },
+  {"id": "n13", "channel": "#team", "from": "Jordan", "sentAt": "2026-08-07T11:25:00+05:30", "addressed": "mentioned", "text": "@you good morning! how was the weekend?"},
 
-  { "id": "n14", "channel": "#team", "from": "Alex", "sentAt": "2026-08-07T11:30:00+05:30",
-    "text": "<@me> are you joining the team dinner on Friday? need to know by tomorrow" },
+  {"id": "n14", "channel": "#team", "from": "Alex", "sentAt": "2026-08-07T11:30:00+05:30", "addressed": "mentioned", "text": "@you are you joining the team dinner on Friday? need to know by tomorrow"},
 
-  { "id": "n15", "channel": "#general", "from": "Dana", "sentAt": "2026-08-07T11:35:00+05:30",
-    "text": "<@me> happy birthday!! hope you have a great one" },
+  {"id": "n15", "channel": "#general", "from": "Dana", "sentAt": "2026-08-07T11:35:00+05:30", "addressed": "mentioned", "text": "@you happy birthday!! hope you have a great one"},
 
-  { "id": "n16", "channel": "#team", "from": "Robin", "sentAt": "2026-08-07T11:40:00+05:30",
-    "text": "<@me> can you pick up my parcel from reception on your way in?" },
+  {"id": "n16", "channel": "#team", "from": "Robin", "sentAt": "2026-08-07T11:40:00+05:30", "addressed": "mentioned", "text": "@you can you pick up my parcel from reception on your way in?"},
 
-  { "id": "n17", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T11:45:00+05:30",
-    "text": "<@me> are you in office tomorrow?" },
+  {"id": "n17", "channel": "#eng", "from": "Jordan", "sentAt": "2026-08-07T11:45:00+05:30", "addressed": "mentioned", "text": "@you are you in office tomorrow?"},
 
-  { "id": "n18", "channel": "#random", "from": "Alex", "sentAt": "2026-08-07T11:50:00+05:30",
-    "text": "<@me> did you watch the match last night? what a finish" },
+  {"id": "n18", "channel": "#random", "from": "Alex", "sentAt": "2026-08-07T11:50:00+05:30", "addressed": "mentioned", "text": "@you did you watch the match last night? what a finish"},
 
-  { "id": "t6", "channel": "#team", "from": "Dana", "sentAt": "2026-08-07T11:55:00+05:30",
-    "text": "<@me> can you book the venue for the team dinner on Friday and share the headcount with finance?" },
+  {"id": "t6", "channel": "#team", "from": "Dana", "sentAt": "2026-08-07T11:55:00+05:30", "addressed": "mentioned", "text": "@you can you book the venue for the team dinner on Friday and share the headcount with finance?"},
 
-  { "id": "t7", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T12:00:00+05:30",
-    "text": "<@me> we have the lunch-and-learn on Thursday, can you present the Q3 roadmap there?" },
+  {"id": "t7", "channel": "#eng", "from": "Alex", "sentAt": "2026-08-07T12:00:00+05:30", "addressed": "mentioned", "text": "@you we have the lunch-and-learn on Thursday, can you present the Q3 roadmap there?"},
 
-  { "id": "t8", "channel": "#sales", "from": "Robin", "sentAt": "2026-08-07T12:05:00+05:30",
-    "text": "<@me> hey, how are you? when you get time please update the pricing sheet with the new SKUs" },
+  {"id": "t8", "channel": "#sales", "from": "Robin", "sentAt": "2026-08-07T12:05:00+05:30", "addressed": "mentioned", "text": "@you hey, how are you? when you get time please update the pricing sheet with the new SKUs"},
 
-  { "id": "t9", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:10:00+05:30",
-    "text": "Subject: Contract renewal - Acme\n\nHi,\n\nCould you send over the revised renewal quote for Acme by Wednesday? They want to sign before month end.\n\nThanks,\nPriya" },
+  {"id": "t9", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:10:00+05:30", "addressed": "email_to", "text": "Subject: Contract renewal - Acme\n\nHi,\n\nCould you send over the revised renewal quote for Acme by Wednesday? They want to sign before month end.\n\nThanks,\nPriya"},
 
-  { "id": "n19", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:15:00+05:30",
-    "text": "Subject: Re: Contract renewal - Acme\n\nGot it, thanks so much - this is exactly what I needed!" },
+  {"id": "n19", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:15:00+05:30", "addressed": "email_to", "text": "Subject: Re: Contract renewal - Acme\n\nGot it, thanks so much - this is exactly what I needed!"},
 
-  { "id": "n20", "channel": "email", "from": "Finance Team", "sentAt": "2026-08-07T12:20:00+05:30",
-    "text": "Subject: Your July expense report has been reimbursed\n\nHi,\n\nYour expense report for July has been processed and the amount will reach your account within 3 working days. No action is needed." },
+  {"id": "n20", "channel": "email", "from": "Finance Team", "sentAt": "2026-08-07T12:20:00+05:30", "addressed": "email_to", "text": "Subject: Your July expense report has been reimbursed\n\nHi,\n\nYour expense report for July has been processed and the amount will reach your account within 3 working days. No action is needed."},
 
-  { "id": "n21", "channel": "email", "from": "Rahul Mehta", "sentAt": "2026-08-07T12:25:00+05:30",
-    "text": "Subject: Lunch on Friday?\n\nHey, a few of us are heading to the new place on MG Road on Friday around 1. Want to come along?" },
+  {"id": "n21", "channel": "email", "from": "Rahul Mehta", "sentAt": "2026-08-07T12:25:00+05:30", "addressed": "email_to", "text": "Subject: Lunch on Friday?\n\nHey, a few of us are heading to the new place on MG Road on Friday around 1. Want to come along?"},
 
-  { "id": "t10", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:30:00+05:30",
-    "threadContext": "A later email in a thread already tracked as the task \"Send revised renewal quote for Acme\".",
-    "text": "Subject: Re: Contract renewal - Acme\n\nThanks for the quote. One more thing - legal needs the updated DPA attached as well, can you get that from them and send it across?" },
+  {"id": "t10", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:30:00+05:30", "addressed": "email_to", "threadContext": "A later email in a thread already tracked as the task \"Send revised renewal quote for Acme\".", "text": "Subject: Re: Contract renewal - Acme\n\nThanks for the quote. One more thing - legal needs the updated DPA attached as well, can you get that from them and send it across?"},
 
-  { "id": "n22", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:35:00+05:30",
-    "threadContext": "A later email in a thread already tracked as the task \"Send revised renewal quote for Acme\".",
-    "text": "Subject: Re: Contract renewal - Acme\n\nAny update on the quote? Just checking where this is." }
+  {"id": "n22", "channel": "email", "from": "Priya Shah", "sentAt": "2026-08-07T12:35:00+05:30", "addressed": "email_to", "threadContext": "A later email in a thread already tracked as the task \"Send revised renewal quote for Acme\".", "text": "Subject: Re: Contract renewal - Acme\n\nAny update on the quote? Just checking where this is."},
+
+  {"id": "t11", "channel": "@Kiran", "from": "Kiran", "sentAt": "2026-08-07T13:00:00+05:30", "addressed": "direct_message", "text": "hey can you give me edit access to the analytics dashboard? need it for the board deck"},
+
+  {"id": "t12", "channel": "@Mei", "from": "Mei", "sentAt": "2026-08-07T13:10:00+05:30", "addressed": "direct_message", "text": "mind taking a look at my PR when you get a chance? https://github.com/acme/web/pull/42"},
+
+  {"id": "t13", "channel": "#data", "from": "Chris", "sentAt": "2026-08-07T13:20:00+05:30", "addressed": "mentioned", "text": "@you can you check why the nightly export failed for Acme last night?"},
+
+  {"id": "t14", "channel": "@Lee", "from": "Lee", "sentAt": "2026-08-07T13:30:00+05:30", "addressed": "direct_message", "earlier": [{"from": "Lee", "text": "finance flagged the Globex invoice as wrong"}], "text": "can you sort that out by tomorrow?"},
+
+  {"id": "t15", "channel": "#finance", "from": "Morgan", "sentAt": "2026-08-07T13:40:00+05:30", "addressed": "mentioned", "text": "@you need your sign-off on the Q4 hiring budget before Friday"},
+
+  {"id": "t16", "channel": "#general", "from": "Dana", "sentAt": "2026-08-07T13:50:00+05:30", "addressed": "everyone", "text": "@channel everyone please submit your September timesheets by Friday"},
+
+  {"id": "t17", "channel": "#ops", "from": "Pat", "sentAt": "2026-08-07T14:00:00+05:30", "addressed": "thread", "text": "@you could you update the runbook with the new failover steps?"},
+
+  {"id": "t18", "channel": "email", "from": "Wei Zhang", "sentAt": "2026-08-07T14:10:00+05:30", "addressed": "email_to", "text": "Subject: Portal login issue\n\nHi,\n\nSince this morning none of our users can log in to the portal. Could you look into it urgently?\n\nWei"},
+
+  {"id": "t19", "channel": "@Sana", "from": "Sana", "sentAt": "2026-08-07T14:20:00+05:30", "addressed": "direct_message", "text": "pls review the contrct draft b4 tmrw, legal is waiting"},
+
+  {"id": "n23", "channel": "#leadership", "from": "Morgan", "sentAt": "2026-08-07T14:30:00+05:30", "addressed": "not_addressed", "text": "Great progress this week everyone 🎉"},
+
+  {"id": "n24", "channel": "#leadership", "from": "Morgan", "sentAt": "2026-08-07T14:40:00+05:30", "addressed": "not_addressed", "text": "Interesting piece on usage-based pricing, worth a read https://example.com/usage-pricing"},
+
+  {"id": "n25", "channel": "#eng", "from": "Morgan", "sentAt": "2026-08-07T14:50:00+05:30", "addressed": "thread", "text": "@Jordan can you update the changelog before the release?"},
+
+  {"id": "n26", "channel": "#random", "from": "Morgan", "sentAt": "2026-08-07T15:00:00+05:30", "addressed": "mentioned", "text": "@you lol did you see the all-hands slides 😂"},
+
+  {"id": "n27", "channel": "#leadership", "from": "Morgan", "sentAt": "2026-08-07T15:10:00+05:30", "addressed": "mentioned", "text": "@you any update on the hiring plan?"},
+
+  {"id": "n28", "channel": "#eng", "from": "Morgan", "sentAt": "2026-08-07T15:20:00+05:30", "addressed": "not_addressed", "text": "Deploy went out fine, nice work team"},
+
+  {"id": "n29", "channel": "@Kiran", "from": "Kiran", "sentAt": "2026-08-07T15:30:00+05:30", "addressed": "direct_message", "text": "what time is standup tomorrow?"},
+
+  {"id": "n30", "channel": "#leadership", "from": "Morgan", "sentAt": "2026-08-07T15:40:00+05:30", "addressed": "mentioned", "text": "@you @Priya FYI the board meeting moved to Thursday"},
+
+  {"id": "n31", "channel": "email", "from": "Morgan Lee", "sentAt": "2026-08-07T15:50:00+05:30", "addressed": "email_cc", "text": "Subject: Vendor contract\n\nHi Priya,\n\nCan you send the signed vendor contract to legal by Friday? Copying the team for visibility.\n\nMorgan"},
+
+  {"id": "n32", "channel": "@Kiran", "from": "Kiran", "sentAt": "2026-08-07T16:00:00+05:30", "addressed": "direct_message", "earlier": [{"from": "Kiran", "text": "can you send the deck?"}, {"from": "you", "text": "sent!"}], "text": "thanks, got it 🙏"},
+
+  {"id": "n33", "channel": "#strategy", "from": "Morgan", "sentAt": "2026-08-07T16:10:00+05:30", "addressed": "not_addressed", "text": "we really need to sort out the onboarding drop-off at some point"}
 ]

@@ -29,15 +29,26 @@ On a real workspace sync: **69 messages → 15 candidates → 14 rejected → 1 
 - Watches the conversations you're in and catches a message only when it:
   - **@mentions you**, or
   - uses **your name** without an @-mention (configurable aliases), or
-  - **replies in a thread** you're part of, or
   - is an **`@channel` / `@here` broadcast** → captured as a low-priority card,
     tinted so you can see at a glance it was not addressed to you, or
   - comes from a **priority person** — anyone on that short list is read in full,
     mention or not, because people who matter often just say "this needs updating"
-    without tagging anyone
+    without tagging anyone. Top-level channel posts only; an ask they aim at
+    someone else is skipped, and an unaddressed message needs more certainty
+    than one sent to you.
 
-  The same bar applies inside DMs. Ordinary conversation never becomes a task and
-  never reaches the model.
+  DMs and threads meet the same bar: a line that neither tags you nor uses your
+  name is never sent to the model, however busy the conversation.
+
+- **Judges the words, not the sender.** The model is told how a message reached
+  you (DM, mention, thread, everyone…) with you written as "@you", and nothing
+  about who matters. The same ask gets the same verdict from the CEO or a new
+  hire; a priority person only moves a card up one step in priority.
+- **Your Slack replies land on the card.** Anything you write in the thread of a
+  message that became a task is copied onto that task as a comment, tagged
+  "said done" or "said on it". "Done" offers a one-click Mark done; it never
+  closes the card by itself. "On it" never retires an ask from triage either -
+  only a ✅ or a reply that says it's finished does.
 - Fills in title, description, priority, deadline, category and every link —
   including files uploaded to Slack, stored as the **Slack permalink**, never the
   document itself.

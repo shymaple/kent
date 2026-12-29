@@ -211,6 +211,8 @@ addColumn('tasks', 'sent_at', 'TEXT');
 // The description as the editor wrote it, already sanitised (see richtext.js).
 // `description` stays the plain-text rendering that search and the model read.
 addColumn('tasks', 'description_html', 'TEXT');
+// 'done' | 'promise' | null - what a reply I wrote in Slack says about its task.
+addColumn('comments', 'signal', 'TEXT');
 
 export const DEFAULT_LISTS = [
   { name: 'Open', semantic: 'backlog', status: 'open' },

@@ -28,6 +28,15 @@ test("a member id becomes the person's name", () => {
   );
 });
 
+test('with `me`, my own mention reads "@you" and everyone else keeps their name', () => {
+  // The classifier sees this. Without it, "@Sam can you…" and "@<me> can you…"
+  // were indistinguishable and asks to colleagues became the user's cards.
+  assert.equal(
+    renderSlackText('<@U01ABC23DEF> and <@U02XYZ45GHI|robin> please review', { me: 'U01ABC23DEF' }),
+    '@you and @robin please review'
+  );
+});
+
 test('several mentions in one message all resolve', () => {
   assert.equal(
     renderSlackText('<@U01ABC23DEF> and <@U02XYZ45GHI> please sync'),

@@ -29,7 +29,7 @@ const ONLY_SOCIAL = new RegExp(
   `^${HELLO}(?:` +
     [
       String.raw`(?:hi|hey|hello|hiya|yo|namaste)`,
-      String.raw`good (?:morning|afternoon|evening|night)(?: (?:all|team|everyone))?`,
+      String.raw`(?:good )?(?:morning|afternoon|evening|night)(?: (?:all|team|everyone))?`,
       String.raw`how(?:'s| is| are| r) (?:you|u|it going|things|life|everything)(?: doing| today| these days)?`,
       String.raw`how have you been`,
       String.raw`how was (?:your |the )?(?:weekend|trip|vacation|holiday|leave|day|evening|diwali|break)`,

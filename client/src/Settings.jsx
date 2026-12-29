@@ -443,8 +443,8 @@ export default function Settings({ onError, onChange }) {
       <section className="panel">
         <h2>Priority people</h2>
         <p className="hint">
-          Anything from these people is marked <strong>High</strong> automatically, whatever the
-          message says.
+          Their tasks rank one step higher (Medium becomes <strong>High</strong>). Who sends a
+          message never decides whether it is a task — their chat and FYIs stay off your board.
         </p>
 
         <label className="toggle" style={{ marginBottom: 12 }}>
@@ -461,9 +461,9 @@ export default function Settings({ onError, onChange }) {
         </label>
         <p className="hint" style={{ marginTop: -6 }}>
           People who matter often just say “can you look at this” without tagging anyone. With this
-          on, their messages are checked for tasks the same way a mention would be — the model still
-          decides whether it's actually work. Off, they only count when they mention you or use one
-          of your names.
+          on, their top-level channel posts are checked too, held to a stricter bar because they
+          weren't addressed to you, and an ask they aim at someone else is skipped. In DMs and
+          threads they count, like everyone, only when they mention you or use one of your names.
         </p>
 
         {priorityPeople.length > 0 && (

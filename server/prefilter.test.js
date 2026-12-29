@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAliasMatcher, classifyCandidate, extractLinks, plainText } from './prefilter.js';
+import { addressedAs, buildAliasMatcher, classifyCandidate, extractLinks, plainText } from './prefilter.js';
 import { enrich, daysUntil, localDateString } from './enrich.js';
 import { parseJsonArray, validateVerdict, chunk } from './classify.js';
 
@@ -9,7 +9,6 @@ const ctx = (over = {}) => ({
   myUserId: ME,
   channelKind: 'channel',
   aliasMatcher: buildAliasMatcher(['Alex', 'al']),
-  myThreadTs: new Set(['1700000000.000100']),
   ...over,
 });
 
@@ -18,9 +17,11 @@ test('detects a direct @mention', () => {
   assert.deepEqual(r, { reason: 'mention', isBroadcast: false });
 });
 
-test('ordinary DM chatter is NOT a candidate', () => {
-  // A DM has to earn a card the same way a channel message does.
-  assert.equal(classifyCandidate({ user: 'U0X', text: 'ping me later', ts: '1.0' }, ctx({ channelKind: 'im' })), null);
+test('a DM is only a candidate when it mentions or names me', () => {
+  // Reading every DM line sent the model a stream of chatter to pay for.
+  for (const text of ['can you send me the Q3 numbers by Friday?', 'ok thanks', 'ping me later']) {
+    assert.equal(classifyCandidate({ user: 'U0X', text, ts: '1.0' }, ctx({ channelKind: 'im' })), null, text);
+  }
   assert.equal(classifyCandidate({ user: 'U0X', text: 'sounds good', ts: '1.0' }, ctx({ channelKind: 'mpim' })), null);
 });
 
@@ -50,6 +51,26 @@ test('anything from a priority person is a candidate, mention or not', () => {
   );
 });
 
+test("a priority person's ask aimed at someone else is not mine", () => {
+  const withPriority = ctx({ priorityUserIds: new Set(['U0BOSS']) });
+  assert.equal(
+    classifyCandidate({ user: 'U0BOSS', text: '<@U0SAM> can you fix the flaky test?', ts: '1.0' }, withPriority),
+    null
+  );
+  assert.equal(
+    classifyCandidate({ user: 'U0BOSS', text: `<@U0SAM> <@${ME}> can you two sort this out?`, ts: '1.0' }, withPriority).reason,
+    'mention',
+    'naming me as well still reaches me'
+  );
+});
+
+test('the model is told how a message reached me, never who is important', () => {
+  assert.equal(addressedAs({ reason: 'priority_person' }), 'not_addressed');
+  assert.equal(addressedAs({ reason: 'dm' }), 'direct_message');
+  assert.equal(addressedAs({ reason: 'mention' }), 'mentioned');
+  assert.equal(addressedAs({ reason: 'email_to', isBroadcast: true }), 'everyone');
+});
+
 test('a priority person who does @mention me is still labelled a mention', () => {
   const r = classifyCandidate(
     { user: 'U0BOSS', text: `<@${ME}> ship this today`, ts: '1.0' },
@@ -77,20 +98,19 @@ test('an empty or absent priority list changes nothing', () => {
   assert.equal(classifyCandidate({ user: 'U0BOSS', text: 'morning', ts: '1.0' }, ctx()), null);
 });
 
-test('detects a reply in a thread I am part of', () => {
-  const r = classifyCandidate(
-    { user: 'U0X', text: 'any update?', ts: '1700000100.5', thread_ts: '1700000000.000100' },
-    ctx()
-  );
-  assert.equal(r.reason, 'thread_reply');
+test('a thread reply is a candidate only when it mentions or names me', () => {
+  const reply = (text) => ({ user: 'U0X', text, ts: '1700000100.5', thread_ts: '1700000000.000100' });
+  assert.equal(classifyCandidate(reply('any update? can you fix it?'), ctx()), null, 'being in the thread is not enough');
+  assert.equal(classifyCandidate(reply(`<@${ME}> can you fix it?`), ctx()).reason, 'mention');
+  assert.equal(classifyCandidate(reply('Alex can you fix it?'), ctx()).reason, 'alias');
 });
 
-test('ignores replies in threads I am not part of', () => {
-  const r = classifyCandidate(
-    { user: 'U0X', text: 'any update?', ts: '1700000100.5', thread_ts: '1699999999.999999' },
-    ctx()
-  );
-  assert.equal(r, null);
+test('a priority person is read in full only in top-level channel posts', () => {
+  const withPriority = (over) => ctx({ priorityUserIds: new Set(['U0BOSS']), ...over });
+  const text = 'can you take a look at this when free';
+  assert.equal(classifyCandidate({ user: 'U0BOSS', text, ts: '2.0', thread_ts: '1.0' }, withPriority()), null, 'thread reply');
+  assert.equal(classifyCandidate({ user: 'U0BOSS', text, ts: '2.0' }, withPriority({ channelKind: 'im' })), null, 'DM');
+  assert.equal(classifyCandidate({ user: 'U0BOSS', text, ts: '2.0' }, withPriority()).reason, 'priority_person');
 });
 
 test('flags @channel broadcasts as broadcast', () => {
@@ -223,13 +243,16 @@ test('extractLinks trims trailing punctuation', () => {
   assert.equal(extractLinks('see https://example.com/a.')[0].url, 'https://example.com/a');
 });
 
-test('priority people override the model verdict', () => {
-  const out = enrich(
-    { text: 'small favour', sentAt: new Date('2026-08-05T10:00:00Z'), reason: 'mention', isBroadcast: false },
-    { title: 'Do a small favour', priority: 'low', dueDate: null, category: 'other', confidence: 0.8, description: null },
-    { isPriorityPerson: true, timezone: 'UTC' }
-  );
-  assert.equal(out.priority, 'high');
+test('a priority person moves a card up one step, not straight to High', () => {
+  const card = (priority) =>
+    enrich(
+      { text: 'small favour', sentAt: new Date('2026-08-05T10:00:00Z'), reason: 'mention', isBroadcast: false },
+      { title: 'Do a small favour', priority, dueDate: null, category: 'other', confidence: 0.8, description: null },
+      { isPriorityPerson: true, timezone: 'UTC' }
+    ).priority;
+  assert.equal(card('low'), 'medium');
+  assert.equal(card('medium'), 'high');
+  assert.equal(card('high'), 'high');
 });
 
 test('broadcasts are demoted to low and labelled', () => {

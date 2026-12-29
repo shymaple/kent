@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor,
-  closestCorners, useSensor, useSensors,
+  closestCorners, pointerWithin, useSensor, useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { api } from './api.js';
@@ -119,6 +119,33 @@ export default function Board({
   function columnOf(id, board) {
     if (typeof id === 'string' && id.startsWith('list-')) return Number(id.slice(5));
     return Number(Object.keys(board).find((listId) => board[listId].includes(id)));
+  }
+
+  /**
+   * Which target a dragged card is over.
+   *
+   * `closestCorners` alone compares the card's corners with every target's. An
+   * empty column is one full-height target whose corners sit at its very top
+   * and bottom, so over the middle of an empty "In review" the cards in the
+   * next column were nearer, and the drop only landed near the column's top.
+   * The column under the pointer now wins outright; corners only choose
+   * between the cards inside it, and below its last card means "at the end".
+   */
+  function collisionDetection(args) {
+    const column = pointerWithin(args).find((c) => String(c.id).startsWith('list-'));
+    if (!column) return closestCorners(args);
+
+    const ids = dragBoard?.[Number(String(column.id).slice(5))] ?? [];
+    const cards = args.droppableContainers.filter((d) => ids.includes(d.id));
+    if (!cards.length) return [column];
+
+    const pointerY = args.pointerCoordinates?.y;
+    const lowest = Math.max(...cards.map((d) => args.droppableRects.get(d.id)?.bottom ?? -Infinity));
+    if (pointerY != null && pointerY > lowest) {
+      // Already in this column (sorting within it): the end is after the last card.
+      return ids.includes(args.active.id) ? [{ id: ids[ids.length - 1] }] : [column];
+    }
+    return closestCorners({ ...args, droppableContainers: cards });
   }
 
   function onDragStart({ active }) {
@@ -422,7 +449,7 @@ export default function Board({
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collisionDetection}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}

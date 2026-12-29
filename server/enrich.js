@@ -2,7 +2,7 @@
  * Deterministic post-processing of a model verdict.
  *
  * Anything that can be decided by a rule is decided here, not in the prompt:
- * priority people, broadcast demotion, links, and deadline sanity. This keeps
+ * the priority-person bump, broadcast demotion, links, and deadline sanity. This keeps
  * the prompt short and makes the important behaviour testable.
  */
 import { extractLinks } from './prefilter.js';
@@ -51,8 +51,11 @@ export function enrich(candidate, verdict, ctx = {}) {
     dueDate = parseDeadline(candidate.text, candidate.sentAt ?? new Date(), timezone);
   }
 
-  // Priority people win over the model, always.
-  if (isPriorityPerson) priority = 'high';
+  // A priority person's ask moves up one step. It used to be forced to High,
+  // so "can you share the slides when free" from a manager sat above a
+  // production outage from anyone else - and a board where everything from one
+  // person is red stops saying what is actually urgent.
+  if (isPriorityPerson) priority = priority === 'low' ? 'medium' : 'high';
 
   // Channel-wide broadcasts are noise by definition - never let one shout.
   if (candidate.isBroadcast) priority = 'low';

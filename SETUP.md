@@ -110,8 +110,8 @@ In **Settings**:
   use for you (e.g. "Alex", "al"). Catches asks where someone types your name
   instead of @-mentioning you. Keep them distinctive: a very common word will
   match half the workspace.
-- **Priority people** — search for teammates. Anything from them is forced to
-  **High**, regardless of what the message says.
+- **Priority people** — search for teammates. Their tasks rank one step higher
+  (Medium → High). It never decides *whether* something is a task.
 - **Channels** — everything you're a member of is watched by default. Untick what
   you want ignored.
 - **Sync** — how often to poll Slack (default 15 min), how far back to look on the

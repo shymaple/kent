@@ -9,10 +9,11 @@ import { db, getAliases, getSetting, setSetting } from './db.js';
 import { hasGmail, hasSlackToken } from './secrets.js';
 import { collectMail } from './mailsync.js';
 import * as slack from './slack.js';
-import { buildAliasMatcher, classifyCandidate } from './prefilter.js';
+import { addressedAs, buildAliasMatcher, classifyCandidate } from './prefilter.js';
+import { renderSlackText } from './render.js';
 import { chunk, classifyBatch } from './classify.js';
 import { enrich } from './enrich.js';
-import { handledInSlack, handledLabel, parseHandledReactions } from './handled.js';
+import { handledInSlack, handledLabel, parseHandledReactions, replySignal } from './handled.js';
 import { looksEphemeral } from './ephemeral.js';
 import { looksSocial } from './social.js';
 import {
@@ -96,9 +97,13 @@ const markSeen = db.prepare(`
 `);
 const setCursor = db.prepare('UPDATE channels SET last_synced_ts = ? WHERE id = ?');
 const priorityPeople = db.prepare('SELECT slack_user_id FROM people WHERE is_priority = 1');
+// A task made from a top-level message has no thread_ts of its own: its thread,
+// once someone replies, is keyed by the message's ts. Matching on thread_ts
+// alone missed exactly those - most tasks - so a "done" you replied under the
+// original ask never reached its card.
 const findTaskByThread = db.prepare(`
   SELECT id, due_date FROM tasks
-  WHERE channel_id = ? AND thread_ts = ? AND archived_at IS NULL
+  WHERE channel_id = ? AND COALESCE(thread_ts, message_ts) = ? AND archived_at IS NULL
   ORDER BY id DESC LIMIT 1
 `);
 
@@ -127,8 +132,8 @@ const pendingInbox = db.prepare(`
 const retireInbox = db.prepare("UPDATE inbox_items SET state = 'dismissed' WHERE id = ?");
 const commentExists = db.prepare('SELECT 1 FROM comments WHERE task_id = ? AND slack_ts = ?');
 const insertSlackComment = db.prepare(`
-  INSERT INTO comments (task_id, body, kind, slack_ts, posted_at)
-  VALUES (?, ?, 'slack', ?, ?)
+  INSERT INTO comments (task_id, body, kind, slack_ts, posted_at, signal)
+  VALUES (?, ?, 'slack', ?, ?, ?)
 `);
 
 /**
@@ -137,6 +142,9 @@ const insertSlackComment = db.prepare(`
  * Without this, a card only ever shows "replied" when the reply went through
  * Kent's composer — so answering from your phone left the board claiming you
  * had ignored someone. Reads only messages this sync already fetched.
+ *
+ * Each one is tagged with what it says - "done", "on it" - so the card can show
+ * that you closed or picked up the work in Slack, and offer to mark it done.
  */
 function mirrorMyReplies(channelId, myUserId, messages) {
   if (!myUserId) return 0;
@@ -145,7 +153,13 @@ function mirrorMyReplies(channelId, myUserId, messages) {
     if (m.user !== myUserId || !m.thread_ts || m.thread_ts === m.ts || !m.text?.trim()) continue;
     const task = findTaskByThread.get(channelId, m.thread_ts);
     if (!task || commentExists.get(task.id, m.ts)) continue;
-    insertSlackComment.run(task.id, m.text, m.ts, slack.tsToDate(m.ts).toISOString());
+    insertSlackComment.run(
+      task.id,
+      renderSlackText(m.text, { me: myUserId }),
+      m.ts,
+      slack.tsToDate(m.ts).toISOString(),
+      replySignal(m.text)
+    );
     added++;
   }
   return added;
@@ -199,17 +213,62 @@ async function retireHandledInbox({ myUserId, reactions, onLog }) {
  * each channel's history here, which doubled the request count on every sync; on
  * a workspace with 170+ conversations that alone ran for minutes.
  */
-function myThreadsFor(channelId, myUserId, fetchedMessages) {
-  const set = new Set(
-    db
-      .prepare('SELECT DISTINCT thread_ts FROM tasks WHERE channel_id = ? AND thread_ts IS NOT NULL')
-      .all(channelId)
-      .map((r) => r.thread_ts)
-  );
+function myThreadsFor(channelId, myUserId, fetchedMessages, { taskThreadsOnly = false } = {}) {
+  const set = new Set(taskThreads.all(channelId).map((r) => r.ts));
+  // In a DM every line I write would count as "a thread I'm in", and each one
+  // would cost a replies call - so there only the threads behind a card are read.
+  if (taskThreadsOnly) return set;
   for (const m of fetchedMessages) {
     if (m.user === myUserId) set.add(m.thread_ts ?? m.ts);
   }
   return set;
+}
+
+// Threads behind a live card: where a "done" or "on it" from me belongs. Cards
+// finished more than a week ago are left alone so the list doesn't grow forever.
+const taskThreads = db.prepare(`
+  SELECT DISTINCT COALESCE(thread_ts, message_ts) AS ts FROM tasks
+  WHERE channel_id = ? AND COALESCE(thread_ts, message_ts) IS NOT NULL AND archived_at IS NULL
+    AND (completed_at IS NULL OR completed_at > datetime('now', '-7 days'))
+`);
+
+/**
+ * Below this, a message the user was never addressed in is not trusted as their
+ * task. It applies to `priority_person` candidates only - asks someone on the
+ * priority list made to the room - which were the main source of cards that
+ * were never the user's job.
+ */
+const UNADDRESSED_FLOOR = 0.7;
+
+const EARLIER_COUNT = 2;
+const EARLIER_CHARS = 200;
+
+/**
+ * The two messages just before `message` in the same conversation, as context.
+ *
+ * "can you do that by Friday?" means nothing on its own, and the model was
+ * either guessing what "that" was or calling it too vague to be a task. Only
+ * threads and DMs get this: there the line above is the same conversation; in a
+ * busy channel it is usually somebody else's.
+ */
+function earlierFor(message, all, { channelKind, myUserId, people }) {
+  const threadTs = message.thread_ts && message.thread_ts !== message.ts ? message.thread_ts : null;
+  const isDm = channelKind === 'im' || channelKind === 'mpim';
+  if (!threadTs && !isDm) return [];
+
+  return all
+    .filter((m) => Number(m.ts) < Number(message.ts) && m.text?.trim())
+    .filter((m) =>
+      threadTs
+        ? m.ts === threadTs || m.thread_ts === threadTs
+        : !m.thread_ts || m.thread_ts === m.ts
+    )
+    .sort((a, b) => Number(a.ts) - Number(b.ts))
+    .slice(-EARLIER_COUNT)
+    .map((m) => ({
+      from: m.user === myUserId ? 'you' : people.get(m.user) ?? 'someone',
+      text: renderSlackText(m.text, { me: myUserId }).slice(0, EARLIER_CHARS),
+    }));
 }
 
 /**
@@ -280,10 +339,9 @@ export async function runSync({ onLog = () => {}, classifier = classifyBatch } =
         // through rather than looking finished when it isn't.
         if (messages.truncated) stats.catchingUp++;
 
-        const threadSet =
-          channel.kind === 'channel' || channel.kind === 'private'
-            ? myThreadsFor(channel.id, myUserId, messages)
-            : new Set();
+        const threadSet = myThreadsFor(channel.id, myUserId, messages, {
+          taskThreadsOnly: channel.kind === 'im' || channel.kind === 'mpim',
+        });
 
         // Replies live inside threads, so history alone misses them. Slack gives
         // us `latest_reply` on the parent, so we only spend a call on threads
@@ -315,7 +373,6 @@ export async function runSync({ onLog = () => {}, classifier = classifyBatch } =
             myUserId,
             channelKind: channel.kind,
             aliasMatcher,
-            myThreadTs: threadSet,
             priorityUserIds: watchPriorityPeople ? priorityIds : null,
           });
           if (!hit) continue;
@@ -370,6 +427,7 @@ export async function runSync({ onLog = () => {}, classifier = classifyBatch } =
             attachments: m.attachments,
             reason: hit.reason,
             isBroadcast: hit.isBroadcast,
+            earlier: earlierFor(m, all, { channelKind: channel.kind, myUserId, people }),
           });
           markSeen.run(channel.id, m.ts, 'queued');
         }
@@ -446,15 +504,19 @@ export async function runSync({ onLog = () => {}, classifier = classifyBatch } =
             channel: c.channel,
             from: c.from,
             sentAt: c.sentAt,
-            text: c.text,
-            isBroadcast: c.isBroadcast,
+            // Names instead of member ids, and the user as "@you". On raw text
+            // the model could not tell an ask to the user from an ask to a
+            // colleague - every mention was an opaque <@U…>.
+            text: c.source === 'email' ? c.text : renderSlackText(c.text, { me: myUserId }),
+            addressed: addressedAs(c),
+            earlier: c.earlier,
             threadContext: c.threadContext,
-            // Without this, an unaddressed "we need X done by Thursday" from
-            // someone senior reads as ambiguous and scores below the confidence
-            // floor - which is exactly the message the user wanted caught.
-            fromPriorityPerson: priorityIds.has(c.assignerId),
+            // Deliberately no "from a priority person" flag. Telling the model
+            // the sender mattered made it read their chatter, opinions and asks
+            // to other people as the user's work. Rank sets priority in
+            // enrich.js; it never decides whether something is a task.
           })),
-          { model, timezone }
+          { model, timezone, userName: myUserId ? people.get(myUserId) : undefined }
         );
         stats.llmCalls += result.calls;
         for (const [id, v] of result.verdicts) verdicts.set(id, v);
@@ -498,7 +560,8 @@ export async function runSync({ onLog = () => {}, classifier = classifyBatch } =
       // remember it so the message never comes back. A low-confidence "task" is
       // treated the same way: the point of this tool is focus, and a hedged
       // guess costs more attention than it saves.
-      if (verdict && (!verdict.isTask || verdict.confidence < minConfidence)) {
+      const floor = c.reason === 'priority_person' ? Math.max(minConfidence, UNADDRESSED_FLOOR) : minConfidence;
+      if (verdict && (!verdict.isTask || verdict.confidence < floor)) {
         settle(c, 'not_task');
         stats.rejected++;
         continue;

@@ -15,7 +15,7 @@ This file is what you need to change code here safely.
 |---|---|
 | `npm run dev` | server `--watch` on :4317 + Vite on :5317 — **use :5317 while editing** |
 | `npm start` | serves the built `client/dist` on :4317 (run `npm run build` first) |
-| `npm test` | `node --test server/*.test.js` — 292 tests, no network, no model calls |
+| `npm test` | `node --test server/*.test.js` — 302 tests, no network, no model calls |
 | `npm run smoke` | esbuild-bundles `client/smoke.jsx`, server-renders every screen |
 | `npm run triage-check` | grades `prompts/classify.md` against labelled fixtures, exits 1 on a miss |
 | `npm run probe` · `dry-run` · `classify-once` | need a real Slack token / real model — not for CI |
@@ -159,6 +159,17 @@ Env vars: `MYBOT_DB`, `MYBOT_NO_KEYCHAIN`, `MYBOT_TZ`, `MYBOT_MODEL`, `SLACK_USE
   `description` is always the plain rendering of `description_html`; write them together.
 - **Nothing but a Slack message link reaches Slack.** `parseSlackLink` runs before any I/O in
   both `POST /api/tasks` and `/api/tasks/from-slack`.
+- **The sender never decides `is_task`.** The classifier is told how a message reached the user
+  (`addressedAs` in `prefilter.js`) and sees them as "@you" (`renderSlackText(text, { me })`), but
+  gets no priority-person flag — that flag made a VIP's chatter and asks-to-others into cards.
+  Rank only bumps priority one step in `enrich.js`; unaddressed `priority_person` candidates use
+  the stricter `UNADDRESSED_FLOOR` in `sync.js`.
+- **DMs and thread replies reach the model only on a mention or an alias** — the same bar as
+  any channel message. Reading every DM line or every reply in "my" threads was tried and
+  dropped for cost. The priority list applies to top-level channel posts only.
+- **A Slack thread maps to a task by `COALESCE(thread_ts, message_ts)`.** A task made from a
+  top-level message has a null `thread_ts`; its replies are keyed by the message's ts.
+  `findTaskByThread` and `taskThreads` in `sync.js` both depend on this.
 - **Lists are keyed by `semantic`, never by name** (`statusForList`, `isDoneList`). Users
   rename and delete them.
 - **No `ANTHROPIC_API_KEY`, no second provider.** `classify.js` runs `claude -p` with

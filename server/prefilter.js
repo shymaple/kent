@@ -7,6 +7,43 @@
 
 const BROADCAST_RE = /<!(channel|here|everyone)>/;
 
+const OTHER_MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
+
+/** Does the message @mention someone, and is none of them me? Then it is theirs. */
+function addressedToSomeoneElse(text, myUserId) {
+  const ids = [...String(text).matchAll(OTHER_MENTION)].map((m) => m[1]);
+  return ids.length > 0 && !ids.includes(myUserId);
+}
+
+/**
+ * How a candidate reached the user, in the words the classifier is given.
+ *
+ * Note what is absent: who sent it. A priority person's rank changes a card's
+ * priority in enrich.js; it is never a reason to call something a task, and the
+ * model reading "this is someone important" was what turned their chatter into
+ * cards. The one place the list shows up is `not_addressed` - a message read
+ * only because the sender is watched, which the model is told to hold to a
+ * stricter bar, not a looser one.
+ */
+const ADDRESSED = {
+  mention: 'mentioned',
+  group_dm: 'mentioned',
+  self: 'note_to_self',
+  dm: 'direct_message',
+  alias: 'named',
+  thread_reply: 'thread',
+  broadcast: 'everyone',
+  priority_person: 'not_addressed',
+  email_to: 'email_to',
+  email_cc: 'email_cc',
+  imported: 'chosen_by_user',
+};
+
+export function addressedAs({ reason, isBroadcast } = {}) {
+  if (isBroadcast) return 'everyone';
+  return ADDRESSED[reason] ?? 'mentioned';
+}
+
 /** Escape a user-supplied alias for safe use inside a RegExp. */
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -39,11 +76,11 @@ export function plainText(text = '') {
  * Decide whether a Slack message is a candidate task for `me`.
  *
  * @param message  raw Slack message object
- * @param ctx      { myUserId, channelKind, aliasMatcher, myThreadTs:Set<string> }
+ * @param ctx      { myUserId, channelKind, aliasMatcher, priorityUserIds?:Set<string> }
  * @returns {null | { reason, isBroadcast }}
  */
 export function classifyCandidate(message, ctx) {
-  const { myUserId, channelKind, aliasMatcher, myThreadTs, priorityUserIds } = ctx;
+  const { myUserId, channelKind, aliasMatcher, priorityUserIds } = ctx;
 
   // Structural skips - never worth a look.
   if (!message || message.subtype === 'channel_join' || message.subtype === 'channel_leave') return null;
@@ -65,11 +102,12 @@ export function classifyCandidate(message, ctx) {
 
   // 1. Direct @mention of me (including one I wrote myself).
   //
-  // Note there is deliberately no "everything in a DM counts" rule. DMs are
-  // ordinary conversation as much as channels are, and treating every line as a
-  // task both buried the real work and sent the model a pile of chatter. A DM
-  // has to earn a card the same way a channel message does - it just keeps its
-  // own label so the Inbox can still show where it came from.
+  // Note there is deliberately no "everything in a DM counts" rule, and no
+  // "every reply in my threads counts" rule either. Both were tried. DMs and
+  // threads are ordinary conversation, and reading every line of them sent the
+  // model a stream of chatter to pay for - a sync's cost should scale with how
+  // often people ask you for things, not with how much they talk. A DM or a
+  // thread reply has to mention you or use your name, like anything else.
   if (mentionsMe) {
     const isDm = channelKind === 'im' || channelKind === 'mpim';
     const reason = message.user === myUserId
@@ -80,28 +118,31 @@ export function classifyCandidate(message, ctx) {
     return { reason, isBroadcast: false };
   }
 
-  // 2. Anything from someone on the priority list.
+  // 2. Anything from someone on the priority list, unless it is aimed at
+  // someone else.
   //
   // People who matter often just say "can you take a look at this" without
-  // tagging anyone - in a DM or a small channel the mention is redundant to
-  // them, but it is the only signal we had. The list is small and hand-picked,
-  // so reading everything they write is cheap, and the model still decides
-  // whether it is actually a task.
-  if (priorityUserIds?.size && message.user && priorityUserIds.has(message.user)) {
+  // tagging anyone, so the list is read in full. But "<@Sam> can you fix the
+  // flaky test" is Sam's job however senior the sender is, and passing it on
+  // was how a priority person's asks to other people became the user's cards.
+  //
+  // Top-level channel posts only. In a DM or a thread the rule above holds for
+  // everyone, the priority list included: no mention, no name, no model call.
+  const isThreadReply = Boolean(message.thread_ts) && message.thread_ts !== message.ts;
+  const isDm = channelKind === 'im' || channelKind === 'mpim';
+  if (
+    priorityUserIds?.size && message.user && priorityUserIds.has(message.user) &&
+    !isDm && !isThreadReply && !addressedToSomeoneElse(text, myUserId)
+  ) {
     return { reason: 'priority_person', isBroadcast: false };
   }
 
-  // 3. Reply inside a thread I participate in.
-  if (message.thread_ts && message.thread_ts !== message.ts && myThreadTs?.has(message.thread_ts)) {
-    return { reason: 'thread_reply', isBroadcast: false };
-  }
-
-  // 4. Channel-wide broadcast - low value, goes to Miscellaneous.
+  // 3. Channel-wide broadcast - low value, goes to Miscellaneous.
   if (BROADCAST_RE.test(text)) {
     return { reason: 'broadcast', isBroadcast: true };
   }
 
-  // 5. My name typed out without an @mention.
+  // 4. My name typed out without an @mention.
   if (aliasMatcher && aliasMatcher.test(plainText(text))) {
     return { reason: 'alias', isBroadcast: false };
   }

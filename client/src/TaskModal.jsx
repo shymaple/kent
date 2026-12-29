@@ -390,13 +390,32 @@ export default function TaskModal({
 
           {comments.length === 0 && <p className="hint">No comments yet.</p>}
 
+          {/* You said it's finished in Slack; the board shouldn't disagree, but
+              "done" can be one step of three, so it asks rather than closes. */}
+          {!task.is_done && doneList && comments.some((c) => c.kind === 'slack' && c.signal === 'done') && (
+            <div className="banner" style={{ marginBottom: 12 }}>
+              You said this was done in Slack.{' '}
+              <button className="small primary" onClick={() => moveTo(doneList.id)}>✓ Mark done</button>
+            </div>
+          )}
+
           <ol className="comment-list">
             {comments.map((c) => (
               <li key={c.id} className="comment">
                 <div className="comment-body">{c.body}</div>
                 <div className="comment-meta">
-                  <span>{new Date(`${c.created_at.replace(' ', 'T')}Z`).toLocaleString()}</span>
-                  {c.slack_ts ? (
+                  <span>
+                    {c.kind === 'slack'
+                      ? new Date(c.posted_at).toLocaleString()
+                      : new Date(`${c.created_at.replace(' ', 'T')}Z`).toLocaleString()}
+                  </span>
+                  {c.signal === 'done' && <span className="chip low">✓ said done</span>}
+                  {c.signal === 'promise' && <span className="chip low">↻ said on it</span>}
+                  {c.kind === 'slack' ? (
+                    <a className="chip low" href={c.permalink ?? task.permalink} target="_blank" rel="noreferrer">
+                      💬 you wrote in Slack
+                    </a>
+                  ) : c.slack_ts ? (
                     <a className="chip low" href={c.permalink ?? task.permalink} target="_blank" rel="noreferrer">
                       ✓ replied in Slack
                     </a>

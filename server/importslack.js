@@ -90,6 +90,7 @@ export async function importSlackMessage(url, { listId, classifier = classifyBat
     : null;
   const assignerName = person?.display_name ?? message.username ?? message.user ?? null;
   const timezone = getSetting('timezone');
+  const myUserId = getSetting('slack_user_id_override')?.trim() || getSetting('slack_user_id');
   const sentAt = slack.tsToDate(message.ts);
   const threadTs = message.thread_ts && message.thread_ts !== message.ts ? message.thread_ts : link.threadTs;
 
@@ -99,7 +100,8 @@ export async function importSlackMessage(url, { listId, classifier = classifyBat
     from: assignerName ?? 'unknown',
     sentAt: sentAt.toISOString(),
     // The model gets names, not member ids, or the title comes back as "Ask U02AB…".
-    text: renderSlackText(message.text),
+    text: renderSlackText(message.text, { me: myUserId }),
+    addressed: 'chosen_by_user',
     isBroadcast: false,
   };
 

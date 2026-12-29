@@ -28,7 +28,9 @@ const misses = [];
 for (const m of batch) {
   const v = verdicts.get(m.id);
   const expected = m.id.startsWith('t');
-  const actual = v ? v.isTask && v.confidence >= minConfidence : false;
+  // Mirrors sync.js: a message nobody addressed to the user needs more certainty.
+  const floor = m.addressed === 'not_addressed' ? Math.max(minConfidence, 0.7) : minConfidence;
+  const actual = v ? v.isTask && v.confidence >= floor : false;
   const ok = expected === actual;
   if (ok) correct++;
   else misses.push({ m, v, expected });
