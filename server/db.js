@@ -185,6 +185,19 @@ CREATE TABLE IF NOT EXISTS sync_runs (
   inboxed       INTEGER NOT NULL DEFAULT 0,
   error         TEXT
 );
+
+-- Tokens each model call used, as the claude CLI reported them. Kent runs on
+-- the user's own Claude plan, so what it spends should be a number they can
+-- see, not a promise in the README.
+CREATE TABLE IF NOT EXISTS llm_usage (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  at            TEXT NOT NULL DEFAULT (datetime('now')),
+  purpose       TEXT NOT NULL,                      -- classify | draft | tone
+  input_tokens  INTEGER NOT NULL DEFAULT 0,
+  output_tokens INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_llm_usage_at ON llm_usage(at);
 `);
 
 /** Add a column only if it isn't there yet - safe to run on every boot. */
@@ -338,4 +351,24 @@ export function getAliases() {
   } catch {
     return [];
   }
+}
+
+const insertUsage = db.prepare(
+  'INSERT INTO llm_usage (purpose, input_tokens, output_tokens) VALUES (?, ?, ?)'
+);
+const usageSinceMonthStart = db.prepare(
+  `SELECT COUNT(*) calls,
+          COALESCE(SUM(input_tokens), 0) input_tokens,
+          COALESCE(SUM(output_tokens), 0) output_tokens
+   FROM llm_usage
+   WHERE at >= datetime('now', 'localtime', 'start of month', 'utc')`
+);
+
+export function recordModelUsage({ purpose, inputTokens, outputTokens }) {
+  insertUsage.run(String(purpose ?? 'other'), Math.max(0, inputTokens | 0), Math.max(0, outputTokens | 0));
+}
+
+/** Calls and tokens since the 1st of this month, in the machine's local time. */
+export function modelUsageThisMonth() {
+  return usageSinceMonthStart.get();
 }

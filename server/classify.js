@@ -7,6 +7,12 @@
  *
  * Deliberately NOT using `--bare`: that mode forces ANTHROPIC_API_KEY and
  * refuses to read the OAuth session we want.
+ *
+ * Measured on a two-message batch, the default `claude -p` call spent ~27k
+ * input tokens on Claude Code's own system prompt and tool definitions, and
+ * ~5k output tokens thinking, to return ~150 tokens of JSON - about ten times
+ * what the job needs. Kent's prompt is now the whole system prompt, there are
+ * no tools to describe and thinking is off: ~3.6k tokens and ~2s per call.
  */
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -71,8 +77,36 @@ function cliError(err, stdout, stderr, timeoutMs) {
   return error;
 }
 
-/** Run `claude -p` and return its result text. */
-function runClaude(prompt, { model, timeoutMs = 300_000 } = {}) {
+/**
+ * Who hears what each call cost. This module stays free of the database -
+ * tests import it without one - so index.js plugs the recorder in here.
+ */
+let usageListener = null;
+export function onModelUsage(fn) {
+  usageListener = fn;
+}
+
+function reportUsage(purpose, usage) {
+  if (!usageListener || !usage) return;
+  const inputTokens =
+    (usage.input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0);
+  try {
+    usageListener({ purpose, inputTokens, outputTokens: usage.output_tokens ?? 0 });
+  } catch {
+    // Bookkeeping must never fail a classification: a batch that throws stays
+    // queued and is sent again, which costs the tokens a second time.
+  }
+}
+
+/**
+ * Run `claude -p` and return its result text.
+ *
+ * `system` is Kent's instructions; `input` is the material to work on. Keeping
+ * them apart puts untrusted Slack text in the user turn, never in the rules.
+ */
+function runClaude(system, input, { model, purpose, timeoutMs = 300_000 } = {}) {
   // Slack message text goes into this prompt, so treat it as untrusted input:
   // a message could try to talk the model into doing something. No tools are
   // allowed and no MCP servers are loaded, so there is nothing for an injected
@@ -85,9 +119,17 @@ function runClaude(prompt, { model, timeoutMs = 300_000 } = {}) {
   const args = [
     '-p',
     '--output-format', 'json',
-    '--allowed-tools', '',
+    // No tools at all. `--allowed-tools ''` only withheld approval: every tool
+    // definition was still sent (~20k tokens a call) and one edit could arm them.
+    '--tools', '',
     // No MCP servers: they add startup latency, system-prompt tokens, and reach.
     '--strict-mcp-config',
+    '--disable-slash-commands',
+    // Without this every call is saved as a resumable session under ~/.claude,
+    // leaving a copy of the Slack messages it judged on disk.
+    '--no-session-persistence',
+    // Replaces Claude Code's own coding-agent prompt, which this call never uses.
+    '--system-prompt', system,
   ];
   if (model) args.push('--model', model);
 
@@ -95,11 +137,19 @@ function runClaude(prompt, { model, timeoutMs = 300_000 } = {}) {
     const child = execFile(
       'claude',
       args,
-      { cwd: getScratchDir(), timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024 },
+      {
+        cwd: getScratchDir(),
+        timeout: timeoutMs,
+        maxBuffer: 10 * 1024 * 1024,
+        // Thinking was ~95% of the output tokens and changed no verdict on the
+        // triage fixtures: these are short yes/no judgements, not puzzles.
+        env: { ...process.env, MAX_THINKING_TOKENS: '0' },
+      },
       (err, stdout, stderr) => {
         if (err) return reject(cliError(err, stdout, stderr, timeoutMs));
         try {
           const envelope = JSON.parse(stdout);
+          reportUsage(purpose, envelope.usage);
           if (envelope.is_error) return reject(new Error(`claude returned an error: ${envelope.result}`));
           resolve(envelope.result ?? '');
         } catch {
@@ -107,7 +157,7 @@ function runClaude(prompt, { model, timeoutMs = 300_000 } = {}) {
         }
       }
     );
-    child.stdin.end(prompt);
+    child.stdin.end(input);
   });
 }
 
@@ -195,15 +245,13 @@ export async function classifyBatch(candidates, { model, timezone, userName } = 
     ...(c.threadContext ? { thread_context: c.threadContext } : {}),
   }));
 
-  const prompt = [
+  const system = [
     readPrompt(),
     '',
     userName ? `The user is ${userName}. In message text they appear as "@you".` : 'In message text the user appears as "@you".',
     `User timezone: ${timezone || 'UTC'}.`,
-    '',
-    'Messages:',
-    JSON.stringify(payload),
   ].join('\n');
+  const input = `Messages:\n${JSON.stringify(payload)}`;
 
   // Classification time scales with batch size; a fixed ceiling silently killed
   // larger batches mid-flight. Budget generously and retry once - a lost batch
@@ -214,7 +262,7 @@ export async function classifyBatch(candidates, { model, timezone, userName } = 
   let lastError;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      raw = await runClaude(prompt, { model, timeoutMs });
+      raw = await runClaude(system, input, { model, timeoutMs, purpose: 'classify' });
       break;
     } catch (err) {
       lastError = err;
@@ -240,11 +288,11 @@ export async function classifyBatch(candidates, { model, timezone, userName } = 
  * @returns string[] of 2-3 variants
  */
 export async function draftComment(task, intent, { model, toneNote } = {}) {
-  const prompt = [
+  const system = [
     readFileSync(COMMENT_PROMPT_PATH, 'utf8'),
-    '',
-    toneNote ? `Match this person's usual writing style: ${toneNote}` : '',
-    '',
+    toneNote ? `\nMatch this person's usual writing style: ${toneNote}` : '',
+  ].join('');
+  const input = [
     `Task: ${task.title}`,
     task.description ? `Context: ${task.description}` : '',
     task.source_text ? `Original Slack message: ${task.source_text}` : '',
@@ -253,7 +301,7 @@ export async function draftComment(task, intent, { model, toneNote } = {}) {
     .filter(Boolean)
     .join('\n');
 
-  const raw = await runClaude(prompt, { model, timeoutMs: 120_000 });
+  const raw = await runClaude(system, input, { model, timeoutMs: 120_000, purpose: 'draft' });
   const parsed = parseJsonArray(raw);
 
   const variants = parsed
@@ -272,15 +320,14 @@ export async function draftComment(task, intent, { model, toneNote } = {}) {
 export async function summariseTone(samples, { model } = {}) {
   if (!samples.length) throw new Error('no messages to learn from');
 
-  const prompt = [
-    'Below are Slack messages written by one person.',
+  const system = [
+    'You will be given Slack messages written by one person.',
     'Describe their writing style in at most two short sentences: sentence length, formality, punctuation and emoji habits, and any recurring phrasing.',
     'Reply with the description only - no preamble, no quotes, no list.',
-    '',
-    ...samples.slice(0, 30).map((s) => `- ${s}`),
   ].join('\n');
+  const input = samples.slice(0, 30).map((s) => `- ${s}`).join('\n');
 
-  const raw = await runClaude(prompt, { model, timeoutMs: 120_000 });
+  const raw = await runClaude(system, input, { model, timeoutMs: 120_000, purpose: 'tone' });
   return String(raw).trim().replace(/^["']|["']$/g, '').slice(0, 400);
 }
 

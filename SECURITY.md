@@ -85,11 +85,14 @@ is removed) and capped at 2,000 characters. Everything else is
 discarded locally, before any model call.
 
 Slack and email text is untrusted input in that prompt, so a message could try to
-talk the model into something. The call runs with **no tools** (`--allowed-tools
-""`) and **no MCP servers** (`--strict-mcp-config`), so there is nothing for an
-injected instruction to reach. Output is schema-validated, and every result lands
-in a triage Inbox you approve by hand. `--permission-mode bypassPermissions` is
-deliberately not used.
+talk the model into something. The call runs with **no tools** (`--tools ""`,
+so none are even described to the model) and **no MCP servers**
+(`--strict-mcp-config`), so there is nothing for an injected instruction to reach.
+Kent's instructions are the system prompt and message text arrives separately as
+the input. Output is schema-validated, and every result lands in a triage Inbox
+you approve by hand. `--permission-mode bypassPermissions` is deliberately not
+used, and `--no-session-persistence` keeps Claude Code from saving a copy of the
+messages it judged under `~/.claude`.
 
 ## Reporting a problem
 

@@ -21,6 +21,7 @@ export default function Settings({ onError, onChange }) {
   const [gmail, setGmail] = useState(null);
   const [gmailClient, setGmailClient] = useState({ id: '', secret: '' });
   const [gmailWaiting, setGmailWaiting] = useState(false);
+  const [usage, setUsage] = useState(null);
 
   // Consent happens in another tab, so the only way to know it finished is to
   // ask. Polls our own server, and only while a consent is actually in flight.
@@ -47,6 +48,7 @@ export default function Settings({ onError, onChange }) {
       const s = await api.settings();
       setSettings(s);
       setGmail(await api.gmailStatus());
+      api.syncStatus().then((st) => setUsage(st.usage_month ?? null), () => setUsage(null));
       if (s.slack_connected) {
         setHealth(await api.diagnoseSlack());
         // These fail when scopes are missing; the diagnostics panel explains why,
@@ -714,6 +716,12 @@ export default function Settings({ onError, onChange }) {
           Slack is polled on this interval by plain code. The model is only called when new messages
           actually match you — a quiet interval costs nothing.
         </p>
+        {usage && (
+          <p className="hint" data-testid="usage-month">
+            This month: {usage.calls} model call{usage.calls === 1 ? '' : 's'} ·{' '}
+            {formatTokens(usage.input_tokens + usage.output_tokens)} tokens on your Claude plan.
+          </p>
+        )}
 
         <div className="field-row">
           <div>
@@ -828,4 +836,11 @@ export default function Settings({ onError, onChange }) {
       </p>
     </div>
   );
+}
+
+/** 1234 → "1.2k", 1234567 → "1.2M". */
+function formatTokens(n) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
 }

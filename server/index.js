@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   db, getSettings, setSettings, DEFAULT_SETTINGS,
-  listIdForStatus, statusForList, isDoneList,
+  listIdForStatus, statusForList, isDoneList, recordModelUsage, modelUsageThisMonth,
 } from './db.js';
 import {
   getSlackToken, hasSlackToken, maskToken, setSlackToken, clearSlackToken,
@@ -18,7 +18,7 @@ import { lastSyncRun, nextSyncAt, refreshDirectories, runSync, startScheduler, i
 import { daysUntil, localDateString } from './enrich.js';
 import { parseHandledReactions } from './handled.js';
 import { queueStats } from './queue.js';
-import { draftComment, summariseTone } from './classify.js';
+import { draftComment, onModelUsage, summariseTone } from './classify.js';
 import { renderSlackText, renderConversationName, invalidateDirectory } from './render.js';
 import { extractLinks, isAttachment } from './prefilter.js';
 import { htmlToText, linksInHtml, sanitizeHtml } from './richtext.js';
@@ -27,6 +27,9 @@ import { importSlackMessage } from './importslack.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = express();
+
+// Every model call, from a sync or a button, lands in llm_usage.
+onModelUsage(recordModelUsage);
 
 /**
  * Kent listens on loopback with no login, which is fine for a local tool right
@@ -1050,6 +1053,7 @@ app.get('/api/sync/status', (req, res) => {
     // signed out, this is the difference between "quiet day" and "nothing has
     // been looked at since Tuesday".
     awaiting_model: queueStats(),
+    usage_month: modelUsageThisMonth(),
   });
 });
 

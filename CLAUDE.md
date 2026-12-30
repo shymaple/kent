@@ -173,9 +173,13 @@ Env vars: `MYBOT_DB`, `MYBOT_NO_KEYCHAIN`, `MYBOT_TZ`, `MYBOT_MODEL`, `SLACK_USE
 - **Lists are keyed by `semantic`, never by name** (`statusForList`, `isDoneList`). Users
   rename and delete them.
 - **No `ANTHROPIC_API_KEY`, no second provider.** `classify.js` runs `claude -p` with
-  `--allowed-tools ''` and `--strict-mcp-config`, cwd a scratch tmpdir. `--bare` is avoided
+  `--tools ''`, `--strict-mcp-config`, `--no-session-persistence`, Kent's prompt as
+  `--system-prompt` and `MAX_THINKING_TOKENS=0`, cwd a scratch tmpdir. `--tools ''` plus
+  `--system-prompt` took input from ~27k tokens to ~3.5k, and thinking off took output from
+  ~5k to ~150 — dropping any of the three brings the cost back. `--bare` is avoided
   because it forces an API key, and `--permission-mode bypassPermissions` was deliberately
-  removed. Slack text is untrusted prompt input.
+  removed. Slack text is untrusted prompt input and goes in the user turn, never the system
+  prompt. Every call's tokens land in `llm_usage` via `onModelUsage`.
 - **Never log or return the raw Slack token** — `maskToken` only.
 - **Don't relax the loopback guards** in `index.js`: Host allowlist (DNS rebinding) plus
   Origin/`Sec-Fetch-Site` check (CSRF), bound to `127.0.0.1`. `POST /api/comments/:id/send`
