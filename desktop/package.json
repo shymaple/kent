@@ -1,0 +1,98 @@
+{
+  "name": "kent-desktop",
+  "productName": "Kent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kent turns the Slack messages that ask you to do something into a task board.",
+  "author": "shymaple",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "stage": "node scripts/stage.js",
+    "start": "npm run stage && electron .",
+    "dist": "npm run stage && electron-builder --publish never",
+    "release": "npm run stage && electron-builder --publish always"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.shymaple.kent",
+    "productName": "Kent",
+    "copyright": "MIT licensed",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "server-entry.js",
+      "package.json",
+      "assets/tray*.png",
+      "assets/icon.png",
+      "kent/**",
+      "!node_modules/better-sqlite3/{deps,src}/**",
+      "!node_modules/better-sqlite3/prebuilds/*.node",
+      "node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "Kent-${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Kent-${version}-windows-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office",
+      "artifactName": "Kent-${version}-linux-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "shymaple",
+        "repo": "kent",
+        "releaseType": "draft"
+      }
+    ],
+    "npmRebuild": false
+  }
+}

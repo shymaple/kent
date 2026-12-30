@@ -21,6 +21,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// An app opened from Finder or the Start menu doesn't inherit the shell's PATH,
+// so the desktop app finds `claude` itself and passes the absolute path here.
+const CLAUDE_BIN = process.env.MYBOT_CLAUDE_BIN || 'claude';
 const PROMPT_PATH = join(root, 'prompts', 'classify.md');
 const COMMENT_PROMPT_PATH = join(root, 'prompts', 'comment.md');
 
@@ -135,7 +138,7 @@ function runClaude(system, input, { model, purpose, timeoutMs = 300_000 } = {}) 
 
   return new Promise((resolve, reject) => {
     const child = execFile(
-      'claude',
+      CLAUDE_BIN,
       args,
       {
         cwd: getScratchDir(),

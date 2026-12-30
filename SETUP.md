@@ -8,7 +8,7 @@ the Claude calls your own Claude Code login already makes.
 
 ## 1. Prerequisites
 
-- **Node 20+** — `node --version`
+- **Node 22+** — `node --version`
 - **Claude Code, logged in** — `claude --version`, then run `claude` once and sign in.
   Kent shells out to the `claude` CLI for classification. It does **not** use
   `ANTHROPIC_API_KEY` or any other provider key.

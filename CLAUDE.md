@@ -15,7 +15,7 @@ This file is what you need to change code here safely.
 |---|---|
 | `npm run dev` | server `--watch` on :4317 + Vite on :5317 — **use :5317 while editing** |
 | `npm start` | serves the built `client/dist` on :4317 (run `npm run build` first) |
-| `npm test` | `node --test server/*.test.js` — 302 tests, no network, no model calls |
+| `npm test` | `node --test server/*.test.js` — 310 tests, no network, no model calls |
 | `npm run smoke` | esbuild-bundles `client/smoke.jsx`, server-renders every screen |
 | `npm run triage-check` | grades `prompts/classify.md` against labelled fixtures, exits 1 on a miss |
 | `npm run probe` · `dry-run` · `classify-once` | need a real Slack token / real model — not for CI |
@@ -99,11 +99,36 @@ per digit, and saving each one wrote years like `0002`.
 so adding one fails the smoke test on purpose. It asserts several other UI contracts the same
 way; read its failure messages before "fixing" one.
 
+### desktop/
+
+The Mac/Windows/Linux app: Electron around the **unchanged** server. `main.js` spawns
+`server-entry.js` with Electron's own Node (`ELECTRON_RUN_AS_NODE`), which imports the staged
+`kent/server/index.js`. Never import the server into the Electron main process, and never add
+desktop-only logic to `server/` beyond env vars.
+
+- `npm run stage` copies `server/` (no tests), `prompts/`, `client/dist` and `LICENSE` into
+  `desktop/kent/` (gitignored). It refuses to run if `desktop/package.json` dependencies or
+  `version` differ from the root's — bump both together.
+- `desktop/` has its own `node_modules` and lock file and is **not** an npm workspace.
+  better-sqlite3 13 is N-API with bundled prebuilds, so one binary runs on Node and Electron
+  and `npmRebuild` is off. Don't downgrade below 13: 12.x does not compile against Electron 45.
+- The app sets `MYBOT_DATA_DIR` (OS app-data folder; the bundle is read-only) and
+  `MYBOT_CLAUDE_BIN` (GUI apps get a bare PATH, so `main.js` rebuilds it and finds `claude`
+  itself; on Windows only `claude.exe`, because the prompt is an argument and must never pass
+  through a shell).
+- The server holds the app's stdin open and exits when it closes, so a crashed or force-quit
+  app never leaves an orphan on the port. It exits with code 98 when the port is taken; the
+  app then attaches to an already-running Kent instead of failing.
+- Unsigned on purpose: macOS gets an ad-hoc signature (`identity: "-"`), without which Apple
+  silicon reports the app as damaged instead of offering Open Anyway.
+- `npm run desktop:icons` redraws `assets/` from the favicon's tick. Releases come from
+  `.github/workflows/release.yml` on a `v*` tag, as a draft.
+
 ## Conventions
 
 - **ESM only** (`"type": "module"`). `.js` extension required on relative imports;
   `fileURLToPath(import.meta.url)` for paths.
-- Node ≥ 20. Runtime deps are exactly `better-sqlite3` and `express`. Adding a third is a
+- Node ≥ 22 (better-sqlite3 13). Runtime deps are exactly `better-sqlite3` and `express`. Adding a third is a
   real decision, not a convenience.
 - camelCase in JS, snake_case in SQL — convert at the boundary (`toCandidate` in `queue.js`,
   `parseTask` in `index.js`). Prepared statements are module-level consts; multi-statement
@@ -135,7 +160,7 @@ still runs for real over a fake HTTP layer. The model is avoided by injecting
 `runSync({ classifier })`. `api.test.js` is the one true integration test — it spawns
 `index.js` on a pid-derived port. Test names are full sentences.
 
-Env vars: `MYBOT_DB`, `MYBOT_NO_KEYCHAIN`, `MYBOT_TZ`, `MYBOT_MODEL`, `SLACK_USER_TOKEN`, `MYBOT_GMAIL_OAUTH` (tests only), `PORT`.
+Env vars: `MYBOT_DB`, `MYBOT_DATA_DIR` (db + fallback secret files; set by the desktop app), `MYBOT_CLAUDE_BIN` (absolute path to `claude`; set by the desktop app), `MYBOT_NO_KEYCHAIN`, `MYBOT_TZ`, `MYBOT_MODEL`, `SLACK_USER_TOKEN`, `MYBOT_GMAIL_OAUTH` (tests only), `PORT`.
 
 ## Invariants — do not break these
 

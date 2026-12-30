@@ -1090,10 +1090,19 @@ if (existsSync(dist)) {
   );
 }
 
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log(`Kent listening on http://localhost:${PORT}`);
   if (!hasSlackToken()) {
     console.log('No Slack token yet - open Settings in the app to connect. See SETUP.md.');
   }
   startScheduler({ onLog: (m) => console.log(`[sync] ${m}`) });
+});
+
+// A second copy (`npm start` alongside the desktop app) is the usual cause. The
+// distinct exit code lets the desktop app tell "already running" from a crash.
+const EXIT_PORT_IN_USE = 98;
+server.on('error', (err) => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.error(`Port ${PORT} is already in use - is Kent already running?`);
+  process.exit(EXIT_PORT_IN_USE);
 });

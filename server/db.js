@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_HANDLED_REACTIONS } from './handled.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dbPath = process.env.MYBOT_DB ?? join(root, 'data', 'app.db');
+// The desktop app points MYBOT_DATA_DIR at the OS app-data folder: the app
+// bundle itself is read-only, and is replaced wholesale on every update.
+const dbPath = process.env.MYBOT_DB ?? join(process.env.MYBOT_DATA_DIR ?? join(root, 'data'), 'app.db');
 
 mkdirSync(dirname(dbPath), { recursive: true });
 

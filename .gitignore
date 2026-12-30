@@ -12,3 +12,7 @@ data/
 .env.*
 *.log
 .DS_Store
+
+# Desktop app: staged copy of the server, and build output.
+desktop/kent/
+desktop/dist/

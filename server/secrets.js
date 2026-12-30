@@ -2,7 +2,8 @@
  * Slack token storage.
  *
  * macOS  -> the login Keychain via the `security` CLI (never touches disk in plaintext).
- * others -> a 0600 file at <repo>/.slack-token, with a warning logged once.
+ * others -> a 0600 file at <repo>/.slack-token (or in MYBOT_DATA_DIR, which the
+ *           desktop app sets), with a warning logged once.
  */
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FALLBACK_FILE = join(root, '.slack-token');
+const secretsDir = process.env.MYBOT_DATA_DIR ?? root;
+const FALLBACK_FILE = join(secretsDir, '.slack-token');
 const SERVICE = 'kent-slack';
 const ACCOUNT = 'slack-user-token';
 
@@ -138,7 +140,7 @@ export function maskToken(token) {
  * of the three is any use without the other two, and stored exactly like the
  * Slack token - Keychain on macOS, a 0600 file elsewhere, never the database.
  */
-const GMAIL_FILE = join(root, '.gmail-oauth');
+const GMAIL_FILE = join(secretsDir, '.gmail-oauth');
 const GMAIL_SERVICE = 'kent-gmail';
 const GMAIL_ACCOUNT = 'gmail-oauth';
 

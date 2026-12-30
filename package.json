@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kent \u2014 a local Slack-to-Kanban task bot. Uses your Claude Code login, no API keys.",
+  "description": "Kent — a local Slack-to-Kanban task bot. Uses your Claude Code login, no API keys.",
   "workspaces": [
     "client"
   ],
@@ -16,17 +16,20 @@
     "classify-once": "node server/scripts/classify-once.js",
     "triage-check": "node server/scripts/triage-check.js",
     "dry-run": "node server/scripts/dry-run.js",
-    "smoke": "node_modules/.bin/esbuild client/smoke.jsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=node_modules/.cache/kent-smoke.cjs --log-level=error && node node_modules/.cache/kent-smoke.cjs"
+    "smoke": "node_modules/.bin/esbuild client/smoke.jsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=node_modules/.cache/kent-smoke.cjs --log-level=error && node node_modules/.cache/kent-smoke.cjs",
+    "desktop": "npm run build && npm --prefix desktop start",
+    "desktop:dist": "npm run build && npm --prefix desktop run dist --",
+    "desktop:icons": "node desktop/scripts/make-icons.js"
   },
   "dependencies": {
-    "better-sqlite3": "^12.2.0",
+    "better-sqlite3": "^13.2.0",
     "express": "^5.1.0"
   },
   "devDependencies": {
     "concurrently": "^9.2.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "license": "MIT",
   "repository": {

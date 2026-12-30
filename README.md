@@ -6,7 +6,69 @@ something into Kanban cards, and throws away everything else.
 Runs entirely on your machine. Uses your existing **Claude Code login** — no
 `ANTHROPIC_API_KEY`, no other provider, no cloud service, no account to create.
 
-→ **[SETUP.md](SETUP.md)** for the 5-minute install.
+---
+
+## Download
+
+Get the latest version from **[Releases](https://github.com/shymaple/kent/releases/latest)**:
+
+| | File |
+|---|---|
+| **Mac with Apple silicon** (M1 and later) | `Kent-…-mac-arm64.dmg` |
+| **Mac with Intel** | `Kent-…-mac-x64.dmg` |
+| **Windows 10/11** | `Kent-…-windows-setup.exe` |
+| **Linux** | `Kent-…-linux-….AppImage` |
+
+You also need **[Claude Code](https://claude.com/claude-code)** installed and signed in
+(run `claude` once in a terminal). Kent uses your existing Claude login to decide which
+messages are tasks. It never asks for an API key. Kent tells you on first launch if it
+can't find Claude Code.
+
+### First launch: the one-time security prompt
+
+Kent is free and open source, and the installers are not yet signed with a paid Apple
+or Microsoft certificate. Your computer will warn you the first time you open it. This
+happens only once.
+
+**macOS**
+
+1. Open the `.dmg` and drag **Kent** into **Applications**.
+2. Open Kent. macOS says it *"could not verify Kent is free of malware"*. Click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to *"Kent was blocked"* and
+   click **Open Anyway**, then confirm with your password or Touch ID.
+
+<!-- screenshot: docs/install/macos-open-anyway.png -->
+
+**Windows**
+
+1. Run `Kent-…-windows-setup.exe`.
+2. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.
+
+<!-- screenshot: docs/install/windows-run-anyway.png -->
+
+If you'd rather not run an unsigned app, run Kent from source instead. It's the same
+code: see [SETUP.md](SETUP.md).
+
+### After installing
+
+Kent opens in its own window and keeps a **tray icon** (the menu bar on macOS).
+Closing the window doesn't stop Kent, so it keeps catching messages in the background.
+Use the tray icon to reopen it, turn on **Start Kent at login**, or quit.
+
+Then connect Slack: **[SETUP.md → Create your Slack app](SETUP.md#2-create-your-slack-app-2-minutes)**
+takes about two minutes, and you paste the token into Kent's Settings.
+
+Your tasks and settings are stored in your user folder, not inside the app, so updating
+or reinstalling never loses them:
+
+- macOS: `~/Library/Application Support/Kent` (log: `~/Library/Logs/Kent`)
+- Windows: `%APPDATA%\Kent`
+- Linux: `~/.config/Kent`
+
+### Run from source
+
+Developers can run Kent straight from this repository. Follow
+**[SETUP.md](SETUP.md)** for the 5-minute install.
 
 ---
 
@@ -151,13 +213,18 @@ prompts/
 ```bash
 npm start                          # server + UI on http://localhost:4317
 npm run dev                        # server --watch + Vite dev server on :5317
-npm test                           # 292 tests, no network and no model calls
+npm test                           # 310 tests, no network and no model calls
 npm run probe                      # verify the Slack token, list your conversations
 npm run dry-run <#channel> [days]  # full pipeline over a real channel, writes nothing
 npm run smoke                      # render every screen once, catch mount errors
 npm run triage-check               # grade the prompt against labelled fixtures
 npm run classify-once              # one real classification against fixtures/
+npm run desktop                    # run the desktop app from source
+npm run desktop:dist               # build installers for this OS into desktop/dist/
 ```
+
+Releases are built by `.github/workflows/release.yml` on GitHub's machines when a
+`v*` tag is pushed. Bump `version` in both `package.json` files first.
 
 ## Using it from Claude Code
 
@@ -195,7 +262,7 @@ Full detail, including the trust model and how to report a vulnerability:
 
 ## Contributing
 
-Before opening a PR, run `npm test` (292 tests, no network and no model calls),
+Before opening a PR, run `npm test` (310 tests, no network and no model calls),
 `npm run smoke` (renders every screen) and
 `npm run triage-check`. If you touch `prompts/classify.md`, the triage score is the
 thing to watch — it's what keeps Kent from becoming another noisy inbox.
