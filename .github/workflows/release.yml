@@ -60,9 +60,15 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             desktop/package-lock.json
-      - run: npm ci
+      # --ignore-scripts: better-sqlite3 ships a prebuilt binary for every
+      # platform and loads it directly, but npm still runs node-gyp on it
+      # because it has a binding.gyp. On windows-latest that compile fails (its
+      # Visual Studio is newer than node-gyp knows) and builds nothing we use.
+      # electron-builder fetches Electron itself, so electron's postinstall
+      # download is not needed either.
+      - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: npm ci --prefix desktop
+      - run: npm ci --prefix desktop --ignore-scripts
       - name: Build and upload to the draft release
         run: npm run release --prefix desktop -- ${{ matrix.target }}
         env:
