@@ -33,18 +33,49 @@ happens only once.
 **macOS**
 
 1. Open the `.dmg` and drag **Kent** into **Applications**.
-2. Open Kent. macOS says it *"could not verify Kent is free of malware"*. Click **Done**.
-3. Open **System Settings → Privacy & Security**, scroll down to *"Kent was blocked"* and
-   click **Open Anyway**, then confirm with your password or Touch ID.
+2. Open Kent. macOS says *"Kent" Not Opened* because it *"could not verify Kent is free
+   of malware"*. Click **Done**, not Move to Trash.
+3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to
+   *"Kent" was blocked to protect your Mac*, click **Open Anyway**, then confirm with your
+   password or Touch ID. The button is only shown for about an hour after step 2, so if
+   it's missing, open Kent once more and come back.
 
-<!-- screenshot: docs/install/macos-open-anyway.png -->
+<p align="center"><img src="docs/install/macos-open-anyway.svg" width="760" alt="Illustration: click Done in the &quot;Kent Not Opened&quot; dialog, then Open Anyway in System Settings, Privacy and Security"></p>
+
+From then on Kent opens normally, including after updates installed the same way.
+
+<details>
+<summary>Prefer the Terminal?</summary>
+
+After dragging Kent into Applications, this removes the "downloaded from the internet"
+flag that triggers the warning, for Kent only:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Kent.app
+```
+</details>
 
 **Windows**
 
-1. Run `Kent-…-windows-setup.exe`.
-2. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.
+1. Download `Kent-…-windows-setup.exe`. If your browser says it *isn't commonly
+   downloaded*, choose **Keep**.
+2. Run it. If Windows shows *"Windows protected your PC"*, click **More info**, then
+   **Run anyway**. *"Unknown publisher"* is expected for an unsigned installer.
+3. Pick where to install, and Kent starts when the installer finishes.
 
-<!-- screenshot: docs/install/windows-run-anyway.png -->
+<p align="center"><img src="docs/install/windows-run-anyway.svg" width="760" alt="Illustration: click More info in the Windows protected your PC screen, then Run anyway"></p>
+
+**Linux**
+
+Make the AppImage executable and run it:
+
+```sh
+chmod +x Kent-*-linux-*.AppImage
+./Kent-*-linux-*.AppImage
+```
+
+AppImages need FUSE 2. If nothing happens on Ubuntu 22.04 or later, install it with
+`sudo apt install libfuse2` (on 24.04 the package is `libfuse2t64`).
 
 If you'd rather not run an unsigned app, run Kent from source instead. It's the same
 code: see [SETUP.md](SETUP.md).

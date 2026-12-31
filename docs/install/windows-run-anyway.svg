@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="330" viewBox="0 0 880 330" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+  <title>Windows: click More info, then Run anyway</title>
+  <rect width="880" height="330" rx="14" fill="#eef0f4"/>
+
+  <!-- Step 1: SmartScreen, first screen -->
+  <g transform="translate(30 24)">
+    <rect width="380" height="236" fill="#0063b1"/>
+    <text x="24" y="50" font-size="20" font-weight="600" fill="#fff">Windows protected your PC</text>
+    <text x="24" y="84" font-size="12" fill="#fff">Microsoft Defender SmartScreen prevented an</text>
+    <text x="24" y="100" font-size="12" fill="#fff">unrecognized app from starting. Running this app</text>
+    <text x="24" y="116" font-size="12" fill="#fff">might put your PC at risk.</text>
+    <text x="24" y="144" font-size="12" fill="#fff" text-decoration="underline">More info</text>
+    <rect x="16" y="128" width="78" height="24" rx="4" fill="none" stroke="#ff9500" stroke-width="3"/>
+    <circle cx="110" cy="140" r="14" fill="#ff9500"/>
+    <text x="110" y="145" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">1</text>
+    <rect x="262" y="194" width="100" height="28" fill="none" stroke="#fff"/>
+    <text x="312" y="213" text-anchor="middle" font-size="12" fill="#fff">Don’t run</text>
+  </g>
+  <text x="220" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">1. Click More info</text>
+  <text x="220" y="312" text-anchor="middle" font-size="12" fill="#55575c">The Run anyway button is hidden until you do.</text>
+
+  <!-- Step 2: SmartScreen, after More info -->
+  <g transform="translate(470 24)">
+    <rect width="380" height="236" fill="#0063b1"/>
+    <text x="24" y="50" font-size="20" font-weight="600" fill="#fff">Windows protected your PC</text>
+    <text x="24" y="84" font-size="12" fill="#fff">Microsoft Defender SmartScreen prevented an</text>
+    <text x="24" y="100" font-size="12" fill="#fff">unrecognized app from starting.</text>
+    <text x="24" y="128" font-size="12" fill="#fff">App:        Kent-…-windows-setup.exe</text>
+    <text x="24" y="146" font-size="12" fill="#fff">Publisher: Unknown publisher</text>
+    <rect x="150" y="194" width="100" height="28" fill="none" stroke="#fff"/>
+    <text x="200" y="213" text-anchor="middle" font-size="12" fill="#fff">Run anyway</text>
+    <rect x="144" y="188" width="112" height="40" rx="4" fill="none" stroke="#ff9500" stroke-width="3"/>
+    <circle cx="256" cy="188" r="14" fill="#ff9500"/>
+    <text x="256" y="193" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">2</text>
+    <rect x="262" y="194" width="100" height="28" fill="none" stroke="#fff"/>
+    <text x="312" y="213" text-anchor="middle" font-size="12" fill="#fff">Don’t run</text>
+  </g>
+  <text x="660" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">2. Click Run anyway</text>
+  <text x="660" y="312" text-anchor="middle" font-size="12" fill="#55575c">“Unknown publisher” is expected: the installer is unsigned.</text>
+</svg>
